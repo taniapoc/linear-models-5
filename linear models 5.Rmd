@@ -1,0 +1,167 @@
+---
+title: "STAT 350 - Assignment 5"
+author: "Tania Pocrnjic - 301454924"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(car)
+library(ggplot2)
+library(MASS)
+```
+
+# Question 1. 
+## a)
+$\bf{Y} = \bf{X\beta+ \epsilon}, \epsilon\sim \bf{N}(0,\Lambda)$ <br> 
+$Y = X^1\beta^1+X^2\beta^2+\epsilon$ <br> 
+$\hat{\beta^1} = (X^{1T}X^1)^{-1}X^{1T}Y$ <br> 
+If $X^1$ and $X^2$ are correlated at all, $X^2$ will contain informations about $X^1$. Removing $X^2$ removes information about $X^1$, and estimating $\hat{\beta^1}$ without the full picture will in general not be equal to $\beta^1$ produce a biased estimate of $\beta^1$. <br>
+
+## b)
+If $X^1$ and $X^2$ are completely uncorrelated, ie. $X^{1T}X^2 = 0$, then the omitted variables in $X^2$ contain no additional information about $X^1$, and therefore we will have $\hat{\beta^1} = \beta^1$ <br>
+
+## c) 
+If we assume that $\beta^2 = 0$, we are disregarding all of the variables in $X^2$ when we are calculating $\hat\sigma^2$, which is given by $\frac{\epsilon'\epsilon}{n-1}$. <br> 
+Disregarding $X^2$ would mean that the d+1-th to the q-th terms of this dot product will not be included, while n stays the same. Therefore, we see that, as long as the terms of $\beta^2$ are nonzero, the variance of the reduced model will be an underestimate. <br> 
+
+\newpage
+
+# Question 2. 
+## a) 
+The multiple linear regression model is: <br> 
+$Y_i = \beta_0 + \sum_{j=1}^{5}\beta_jx_{ji} + \sum_{k=6}^9\beta_kx_{ki} + \beta_{10}x_{10i} + \beta_{11}x_{10i}^2 + \epsilon_i$ <br> 
+Where $Y_i$ is the log(selling price) of the i-th diamond <br> 
+$x_{1i} = 1$ if the colour of the i-th diamond is E and 0 otherwise, $x_{2i} = 1$ if the colour of the i-th diamond is F and 0 otherwise, $x_{3i} = 1$ if the colour of the i-th diamond is G and 0 otherwise, $x_{4i} = 1$ if the colour of the i-th diamond is H and 0 otherwise, $x_{5i} = 1$ if the colour of the i-th diamond is I and 0 otherwise <br> 
+$x_{6i} = 1$ if the clarity of the i-th diamond is VS1 and 0 otherwise, $x_{7i} = 1$ if the clarity of the i-th diamond is VS2 and 0 otherwise, $x_{8i} = 1$ if the clarity of the i-th diamond is VVS1 and 0 otherwise, $x_{9i} = 1$ if the clarity of the i-th diamond is VVS2 and 0 otherwise <br> 
+$x_{10i}$ is the weight of the i-th diamond, in carats <br> 
+And $\epsilon_i$ are independent and identically distributed $\sim N(0,\sigma^2)$ <br> 
+
+## b) 
+If a diamond has colour D, clarity IF, and weight $x_{10i}$, the linear regression model simplifies to: $Y_i = \beta_0 + \beta_{10}x_{10i} + \beta_{11}x_{10i}^2 + \epsilon_i$. <br> 
+For any other colour and clarity, the linear regression model simplifies to: $Y_i = \beta_0 + \beta_jx_{ji} + \beta_kx_{ki} + \beta_{10}x_{10i} + \beta_{11}x_{10i}^2 + \epsilon_i$. <br> 
+Each model, for any different combination of colour and clarity has the common terms $\beta_0 + \beta_{10}x_{10i} + \beta_{11}x_{10i}^2$, but different values for $\beta_jx_{ji} + \beta_kx_{ki}$. 
+This shows that the model is quadratic in weight, with the same general shape, but allows for different intercepts, based on the combination of colour and clarity. <br>  
+
+## c) 
+I fitted the model using lm(), the table of estimates and standard errors is displayed below.<br> 
+```{r}
+diamond = read.table("diamond-ext.txt", header=TRUE)
+fit_diamond = lm(log(Price) ~ Colour + Clarity + Carat + I(Carat^2), data=diamond)
+summary(fit_diamond)
+```
+
+## d) 
+### i. 
+Null Hypothesis $H_0$: $\beta_1 = \beta_2 = \beta_3 = \beta_4 = \beta_5 = 0$ <br> 
+Alternative Hypothesis $H_A$: at least one of $\beta_1, \beta_2, \beta_3, \beta_4, \beta_5 \neq 0$
+### ii. 
+From the the table below, we see that the value of the test statistic is 224.68 <br> 
+``` {r}
+fit_diamond_full = lm(log(Price) ~ Colour + Clarity + Carat + I(Carat^2), data=diamond)
+fit_diamond_reduced = lm(log(Price) ~ Clarity + Carat + I(Carat^2), data=diamond)
+anova(fit_diamond_reduced, fit_diamond_full)
+```
+### iii. 
+Under the null, the test statistic is a random draw from an $F_{5,225}$ distribution.
+
+### iv. 
+The p-value is <2.2e-16 (very close to 0)
+
+### v. 
+Since the p-value is less than $\alpha = 0.05$, we reject the null hypothesis. Based on our data, we have evidence to believe that the colour of a diamond affects its log selling price. 
+
+## e)
+``` {r}
+predict(fit_diamond, newdata=data.frame(Colour="F",Clarity="VS1",Carat=0.5))
+```
+I used the R predict() function as above to find the predicted log selling price of the 0.5 carat diamond with colour F and clarity VS1. To find the predicted actual price, we can take $e^{predicted} = e^8.009 = 3007.9077$ <br> 
+The predicted selling price of the diamond is $3007.91. 
+
+\newpage
+
+# Question 3. 
+## a) 
+The logistic regression model for this scenario is: <br> 
+$log(\frac{\pi_i}{1-\pi_i}) = \beta_0 + \beta_1x_{1i} + \beta_2x_{2i} + \beta_3x_{3i} + \beta_4x_{4i}$ <br> 
+Where $\pi_i$ denotes the probability that the i-th patient will have hyperglycemia, with the presence of hyperglicemia being binary, <br> 
+$x_{1i} = 1$ if the patient has periodontitis, and is 0 otherwise, <br> 
+$x_{2i} = 1$ if the patient has has a BMI greater than $23kg/m^2$, and is 0 otherwise, <br> 
+$x_{3i} = 1$ if the patient has a family history of diabetes, and is 0 otherwise, <br> 
+and $x_{4i}$ denotes the patient's age. <br> 
+
+## b) 
+The effect of periodontitis on hyperglycemia is $\beta_1$. This means that, for a patient with periodontitis, the odds of having hyperglycemia will be $e^{\beta_1}$ times the odds of a patient without periodontitis having hyperglycemia. <br> 
+
+## c) 
+```{r}
+dental = read.table('dental.txt', header=TRUE)
+fit_dental = glm(Hyperglycemia ~ Periodontitis + highBMI + FamilyHistory + age, family=binomial(logit), data=dental)
+summary(fit_dental)
+```
+I fit the model using the gml() function in R. The table of parameter estimates and SEs is displayed above. <br>
+
+## d) 
+### i. 
+$H_0: \beta_2 = \beta3 = \beta_4 = 0$ <br>
+$H_A:$ at least one of $\beta_2, \beta_3, \beta_4 \neq 0$ <br> 
+
+### ii. 
+The value of the test statistic can be found in the table below. <br> 
+It is 128.83. <br> 
+```{r}
+dental_fit_reduced = glm(Hyperglycemia ~ Periodontitis, family=binomial(logit), data=dental)
+anova(dental_fit_reduced, fit_dental, test="Chisq")
+```
+
+### iii. 
+The p-value of the test statistic, under the null hypothesis, is <2.2e_-16. <br>
+
+### iv. 
+Since the p-value $< \alpha = 0.05$, we reject the null hypothesis. This means that we have evidence at the 5% level to suggest that at least one of high BMI, family history, and age has an effect on the probability of having hyperglycemia, after controlling for the effect of periodontitis. <br> 
+
+\newpage
+
+# Question 4. 
+## a) 
+The Poisson regression model for these data is: <br> 
+$log(\mu_i) = \beta_0 + \beta_1x_{1i}$ <br>
+Let $Y_i$ represent the number of claims made by the i-th policy holder, and $\mu_i$ represent the mean number of claims made by the i-th policy holder. <br> 
+Let $x_i$ represent the insurance premium of the i-th policy holder. <br> 
+
+## b) 
+The effect of premium is represented by $\beta_1$ in the model. <br> 
+A one-dollar increase in the premium is associated with a change of $\beta_1$ in the log mean number of claims. <br> 
+
+## c) 
+I used the code below to fit the model. THe table of parameter estimates and SEs is displayed below. <br> 
+```{r}
+insurance = read.table('insurance.txt', header=TRUE)
+fit_insurance = glm(claims ~ premium, poisson(log), data = insurance)
+summary(fit_insurance)
+```
+
+## d) 
+```{r}
+plot(claims~premium, insurance)
+
+new = data.frame(premium = seq(0,max(insurance$premium),0.1))
+new$fitted <- predict(fit_insurance, newdata = new, type = "response")
+
+plot(claims~premium, insurance)
+lines(fitted~premium, data = new)
+```
+
+## e) 
+An approximate 95% confidence interval for $\beta_1$, the effect of premium, is given by: <br> 
+$\tilde\beta \pm z_{1-\alpha/2}SE_{\hat\beta_1}$ <br> 
+$z_{0.975} = 1.96, \tilde\beta = 0.06807, SE_{\hat\beta_1} = 0.00788$ <br> 
+
+Therefore, our confidence interval is: <br> 
+$0.06807 \pm 1.96(0.00788)$ <br> 
+$= (0.053, 0.084) $
+
+
+
